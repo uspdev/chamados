@@ -4,12 +4,18 @@ namespace App\Observers;
 
 use App\Mail\ComentarioMail;
 use App\Models\Comentario;
+use App\Actions\EnviarEmailParaUsuario;
 
 class ComentarioObserver
 {
+
+    public function __construct(
+        private EnviarEmailParaUsuario $enviarEmail
+    ) {}
+
     /**
      * Handle the Comentario "created" event.
-     * 
+     *
      * Ao criar um comentário ele deve ser enviado para pessoas listadas no chamado.
      * Caso não tenha atendente atribuído deve verificar triagem:
      * se triagem=1, deve enviar para os gerentes;
@@ -25,8 +31,10 @@ class ComentarioObserver
             #tentei passar $user no ComentarioMail mas não estava conseguindo extrair o papel no blade
             #masaki, 2/2021
             $papel = $user->pivot->papel . ' do chamado';
-            \Mail::to($user->email)
-                ->queue(new ComentarioMail(compact('papel', 'user', 'comentario')));
+            $this->enviarEmail->execute(
+                $user,
+                new ComentarioMail(compact('papel', 'user', 'comentario')),
+            );
         }
 
         // enquanto não houver atendente atribuido envia email para todos da fila
@@ -41,8 +49,10 @@ class ComentarioObserver
                 // desde que ele aceite receber as notificacoes
                 if (data_get($user->config, 'notifications.email.filas.' . $fila->id, true)) {
                     $papel = $user->pivot->funcao . ' da fila (' . $fila->setor->sigla . ') ' . $fila->nome;
-                    \Mail::to($user->email)
-                        ->queue(new ComentarioMail(compact('papel', 'user', 'comentario')));
+                    $this->enviarEmail->execute(
+                        $user,
+                        new ComentarioMail(compact('papel', 'user', 'comentario')),
+                    );
                 }
             }
         }
