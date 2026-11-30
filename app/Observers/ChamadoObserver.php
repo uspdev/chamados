@@ -4,9 +4,15 @@ namespace App\Observers;
 
 use App\Mail\ChamadoMail;
 use App\Models\Chamado;
+use App\Actions\EnviarEmailParaUsuario;
 
 class ChamadoObserver
 {
+
+    public function __construct(
+        private EnviarEmailParaUsuario $enviarEmail
+    ) {}
+
     /**
      * Handle the Chamado "created" event.
      *
@@ -14,7 +20,7 @@ class ChamadoObserver
      * deve verificar triagem:
      * se triagem=1, deve enviar para os gerentes;
      * se triagem=0, deve enviar para todos da fila;
-     * 
+     *
      * @param  \App\Models\Chamado  $chamado
      * @return void
      */
@@ -23,8 +29,11 @@ class ChamadoObserver
         // Vamos enviar email para o autor
         $papel = 'Autor do chamado';
         $user = \Auth::user();
-        \Mail::to($user->email)
-            ->queue(new ChamadoMail(compact('papel', 'user', 'chamado')));
+        $this->enviarEmail->execute(
+            $user,
+            new ChamadoMail(compact('papel', 'user', 'chamado')),
+        );
+
 
         // e para as pessoas da fila (atendentes e gerentes)
         $fila = $chamado->fila;
@@ -37,8 +46,10 @@ class ChamadoObserver
             // vamos verificar se o atendente/gerente quer receber essa notificação, padrão é sim
             if (data_get($user->config, 'notifications.email.filas.' . $fila->id, true)) {
                 $papel = $user->pivot->funcao . ' da fila (' . $fila->setor->sigla . ') ' . $fila->nome;
-                \Mail::to($user->email)
-                    ->queue(new ChamadoMail(compact('papel', 'user', 'chamado')));
+                $this->enviarEmail->execute(
+                    $user,
+                    new ChamadoMail(compact('papel', 'user', 'chamado')),
+                );
             }
         }
     }
