@@ -139,10 +139,10 @@ class ChamadoController extends Controller
             $chamado = new Chamado;
             $chamado->nro = Chamado::obterProximoNumero();
             $chamado->fila_id = $fila->id;
-            $chamado->assunto = $request->assunto;
+            $chamado->assunto = $request->assunto ?? $fila->nome;
             $chamado->status = 'Triagem';
 
-            $chamado->descricao = $request->descricao;
+            $chamado->descricao = $request->descricao ?? '';
             $chamado->extras = json_encode($extras);
 
             // vamos salvar sem evento pois o autor ainda não está cadastrado

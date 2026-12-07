@@ -41,10 +41,15 @@
                   @endif
                 @endif
               @endforeach
-              <label for="assunto" class="control-label"><i class="fas fa-star-of-life fa-sm text-danger"></i> Assunto</label>
-              <input class="form-control" type="text" name="assunto" value="{{ old('assunto') }}" required>
-              <br>
-              <x-textarea class="" label='<i class="fas fa-star-of-life fa-sm text-danger"></i> Descrição' name="descricao" />
+              @if ($fila->config->assunto ?? 1)
+                <label for="assunto" class="control-label"><i class="fas fa-star-of-life fa-sm text-danger"></i> Assunto</label>
+                <input class="form-control" type="text" name="assunto" value="{{ old('assunto') }}" required>
+                <br>
+              @endif
+
+              @if ($fila->config->descricao ?? 1)
+                <x-textarea class="" label='<i class="fas fa-star-of-life fa-sm text-danger"></i> Descrição' name="descricao" />
+              @endif
             </div>
           </div>
 

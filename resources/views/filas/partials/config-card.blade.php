@@ -67,6 +67,52 @@
     </div>
 
     <div class="ml-2 mt-3">
+      <span class="font-weight-bold">Assunto</span>
+
+      <div class="ml-2">
+        <span class="text-muted mr-2">Exibir no formulário:</span>
+
+        <div class="form-check form-check-inline">
+          <label class="form-check-label">
+            <input class="form-check-input" type="radio" name="config[assunto]" value="1"
+              {{ ($fila->config->assunto ?? 1) ? 'checked' : '' }}>
+            Sim
+          </label>
+        </div>
+        <div class="form-check form-check-inline">
+          <label class="form-check-label">
+            <input class="form-check-input" type="radio" name="config[assunto]" value="0"
+              {{ ($fila->config->assunto ?? 1) ? '' : 'checked' }}>
+            Não
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="ml-2 mt-3">
+      <span class="font-weight-bold">Descrição</span>
+
+      <div class="ml-2">
+        <span class="text-muted mr-2">Exibir no formulário:</span>
+
+        <div class="form-check form-check-inline">
+          <label class="form-check-label">
+            <input class="form-check-input" type="radio" name="config[descricao]" value="1"
+              {{ ($fila->config->descricao ?? 1) ? 'checked' : '' }}>
+            Sim
+          </label>
+        </div>
+        <div class="form-check form-check-inline">
+          <label class="form-check-label">
+            <input class="form-check-input" type="radio" name="config[descricao]" value="0"
+              {{ ($fila->config->descricao ?? 1) ? '' : 'checked' }}>
+            Não
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="ml-2 mt-3">
       <span class="font-weight-bold">Comentários</span>
 
       <div class="ml-2">
