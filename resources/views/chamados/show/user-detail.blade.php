@@ -20,6 +20,21 @@ $tipvinext = $ultimo_vinculo
   ? trim(explode('-', $ultimo_vinculo)[0])
   : $setor_funcao; # Se não houver vínculo, usa a funcao do setor
 
+# Busca o curso caso o usuário tenha vínculo de Aluno
+$curso_aluno = null;
+if ($codpes && stripos($tipvinext, 'Aluno') !== false) {
+    $codundclgs = config('replicado.codundclgs') ?: config('replicado.codundclg');
+    $colegiados = array_filter(array_map('trim', explode(',', (string) $codundclgs)));
+
+    foreach ($colegiados as $codundclg) {
+        $curso = \Uspdev\Replicado\Graduacao::curso($codpes, (int) $codundclg);
+        if (!empty($curso) && isset($curso['codcur'], $curso['nomcur'])) {
+            $curso_aluno = $curso['codcur'] . ' - ' . $curso['nomcur'];
+            break;
+        }
+    }
+}
+
 if ($usar_foto && $codpes) {
   $foto_base64 = \Uspdev\Wsfoto::obter($codpes);
   $foto_src = 'data:image/png;base64,' . $foto_base64;
@@ -45,6 +60,11 @@ if ($usar_foto && $codpes) {
       <div>
         Setor: {{ $setor_sigla }} - {{ $tipvinext }}
       </div>
+      @if ($curso_aluno)
+        <div>
+          Curso: {{ $curso_aluno }}
+        </div>
+      @endif
       <div>
         <i class="fas fa-envelope-square mr-2"></i> <a href="mailto:{{ $user->email }}">{{ $user->email }}</a>
       </div>
