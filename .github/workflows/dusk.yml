@@ -16,7 +16,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Create .env
-        run: cp .env.example .env
+        run: |
+          cp .env.example .env
+          # O Selenium acessa a aplicação pelo nome do serviço na rede do docker
+          sed -i 's|^APP_URL=.*|APP_URL=http://${{ env.SERVICE_NAME }}|' .env
 
       - name: Add auth.local to hosts to senhaunica-faker works properly
         run: |

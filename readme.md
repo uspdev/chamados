@@ -75,31 +75,50 @@ Esse sistema foi projetado para rodar em servidores linux (Ubuntu e Debian).
 -   Credenciais para senha única
 -   Acesso ao replicado (visão Pessoa - VUps, Estrutura - VUes e Financeiro - VUfi)
 
-Bibliotecas necessárias do php:
-
-    apt install php-sybase php-mysql php-xml php-intl php-mbstring php-gd php-curl php-zip
-
-## Instalação
-
-    cd /var/www/html
-    git clone git@github.com:uspdev/chamados
-    cd chamados
-    composer install
-    cp .env.example .env
-    php artisan key:generate
-
-Criar user e banco de dados (em mysql):
-
-    sudo mysql
-    create database chamados;
-    create user 'chamados'@'%' identified by '<<password here>>';
-    grant all privileges on chamados.* to 'chamados'@'%';
-    flush privileges;
 
 Rodar a importação/atualização de setores e chefes de setores
 
     php artisan setores:sync
 
 Imagens docker: https://github.com/uspdev/chamados/pkgs/container/chamados
+
+## Desenvolvimento com docker compose
+
+O `.env.example` já vem configurado para o ambiente do `docker-compose.yml`
+(MariaDB, Selenium, senhaunica-faker e mailpit).
+
+    cp .env.example .env
+    echo "127.0.0.1 auth.local" | sudo tee -a /etc/hosts   # para o senhaunica-faker
+    docker compose up -d --build
+    docker compose exec chamados composer install
+    docker compose exec chamados php artisan key:generate
+    docker compose exec chamados php artisan migrate
+
+Serviços disponíveis:
+
+-   Aplicação: http://127.0.0.1:8000
+-   phpMyAdmin: http://127.0.0.1:8081
+-   Mailpit (caixa de entrada dos emails enviados pelo sistema): http://127.0.0.1:8025
+
+
+## Testes (Laravel Dusk)
+
+Os testes de navegador rodam no container do Selenium, que acessa a aplicação
+pela rede interna do docker. Por isso, durante os testes, `APP_URL` precisa ser
+`http://chamados` (nome do serviço no `docker-compose.yml`), e não `http://127.0.0.1:8000`
+(o padrão do `.env.example`). No GitHub Actions essa troca é feita automaticamente;
+localmente, altere o `.env` antes de rodar os testes e volte depois:
+
+    APP_URL=http://chamados
+
+Para rodar:
+
+    docker compose exec chamados php artisan dusk:chrome-driver --detect
+    docker compose exec chamados php artisan dusk
+
+Com `DUSK_HEADLESS_DISABLED=true` é possível ver a execução em http://127.0.0.1:7900.
+
+Os mesmos passos rodam automaticamente no GitHub Actions (`.github/workflows/dusk.yml`)
+a cada push e pull request.
 
 
