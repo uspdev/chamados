@@ -23,9 +23,11 @@ class ChamadoRequest extends FormRequest
      */
     public function rules()
     {
+        $fila = $this->route('fila');
+
         $rules = [
-            'assunto' => 'required',
-            'descricao' => 'required',
+            'assunto' => ($fila && !($fila->config->assunto ?? 1)) ? 'nullable' : 'required',
+            'descricao' => ($fila && !($fila->config->descricao ?? 1)) ? 'nullable' : 'required',
             'extras' => 'nullable',
         ];
         return $rules;
