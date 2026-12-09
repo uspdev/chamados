@@ -23,15 +23,9 @@ $tipvinext = $ultimo_vinculo
 # Busca o curso caso o usuário tenha vínculo de Aluno
 $curso_aluno = null;
 if ($codpes && stripos($tipvinext, 'Aluno') !== false) {
-    $codundclgs = config('replicado.codundclgs') ?: config('replicado.codundclg');
-    $colegiados = array_filter(array_map('trim', explode(',', (string) $codundclgs)));
-
-    foreach ($colegiados as $codundclg) {
-        $curso = \Uspdev\Replicado\Graduacao::curso($codpes, (int) $codundclg);
-        if (!empty($curso) && isset($curso['codcur'], $curso['nomcur'])) {
-            $curso_aluno = $curso['codcur'] . ' - ' . $curso['nomcur'];
-            break;
-        }
+    $curso = \Uspdev\Replicado\Graduacao::obterCursoAtivo($codpes);
+    if (!empty($curso) && isset($curso['codcur'], $curso['nomcur'])) {
+        $curso_aluno = $curso['codcur'] . ' - ' . $curso['nomcur'];
     }
 }
 
