@@ -108,6 +108,8 @@ class FilaController extends Controller
                 'config.editar_comentarios_timeout_horas' => 'required|integer|min:0',
             ]);
 
+            $fila->slug = $request->slug;
+
             $settings = $request->settings;
             $fila->settings()->set('instrucoes', $settings['instrucoes']);
 
@@ -338,4 +340,5 @@ class FilaController extends Controller
         $writer = SimpleExcelWriter::streamDownload('chamados_' . $ano . '_fila' . $fila->id . '.xlsx')
             ->addRows($arr);
     }
+
 }
