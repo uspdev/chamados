@@ -5,10 +5,38 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 
 class Fila extends Model
 {
     use HasFactory;
+
+    /**
+     * Formato aceito para o slug: letras minúsculas, números e hífen,
+     * começando e terminando com letra ou número.
+     */
+    public const SLUG_REGEX = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+
+    /**
+     * Slugs que não podem ser usados mesmo que não existam como rota
+     */
+    protected const SLUGS_RESERVADOS = ['api', 'admin', 'login', 'logout', 'callback', 'storage', 'vendor'];
+
+    /**
+     * Retorna os slugs reservados: lista fixa + primeiro segmento
+     * de todas as rotas registradas na aplicação
+     */
+    public static function slugsReservados(): array
+    {
+        $reservados = self::SLUGS_RESERVADOS;
+        foreach (Route::getRoutes() as $route) {
+            $segmento = strtolower(explode('/', trim($route->uri(), '/'))[0]);
+            if ($segmento !== '' && !str_starts_with($segmento, '{')) {
+                $reservados[] = $segmento;
+            }
+        }
+        return array_values(array_unique($reservados));
+    }
 
     use \Glorand\Model\Settings\Traits\HasSettingsField;
 

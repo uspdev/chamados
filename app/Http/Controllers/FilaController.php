@@ -8,6 +8,7 @@ use App\Models\Fila;
 use App\Models\Setor;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 
 class FilaController extends Controller
@@ -104,8 +105,24 @@ class FilaController extends Controller
         }
 
         if ($request->card == 'config') {
+            // normaliza o slug: sem espaços, minúsculo, vazio vira null
+            $slug = strtolower(trim((string) $request->input('slug', '')));
+            $request->merge(['slug' => $slug === '' ? null : $slug]);
+
             $request->validate([
                 'config.editar_comentarios_timeout_horas' => 'required|integer|min:0',
+                'slug' => [
+                    'nullable',
+                    'string',
+                    'max:90',
+                    'regex:' . Fila::SLUG_REGEX,
+                    Rule::notIn(Fila::slugsReservados()),
+                    Rule::unique('filas', 'slug')->ignore($fila->id),
+                ],
+            ], [
+                'slug.regex' => 'O slug deve conter apenas letras minúsculas, números e hífen.',
+                'slug.not_in' => 'Este slug é reservado pelo sistema.',
+                'slug.unique' => 'Este slug já está em uso por outra fila.',
             ]);
 
             $fila->slug = $request->slug;
@@ -340,5 +357,4 @@ class FilaController extends Controller
         $writer = SimpleExcelWriter::streamDownload('chamados_' . $ano . '_fila' . $fila->id . '.xlsx')
             ->addRows($arr);
     }
-
 }

@@ -9,6 +9,30 @@
   </style>
 @endsection
 
+@section('javascripts_bottom')
+  @parent
+  <script>
+    $(function() {
+      // normaliza enquanto digita: minúsculas, espaço/underline viram hífen, remove acentos e o resto
+      $('#slug').on('input', function() {
+        let v = this.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-');
+        if (v !== this.value) this.value = v;
+      });
+
+      $('#slug-copy').tooltip().on('click', function() {
+        let btn = $(this);
+        navigator.clipboard.writeText($('#slug-link').attr('href')).then(function() {
+          btn.attr('data-original-title', 'Copiado!').tooltip('show');
+          setTimeout(function() {
+            btn.tooltip('hide').attr('data-original-title', 'Copiar link');
+          }, 1500);
+        });
+      });
+    });
+  </script>
+@endsection
+
 <div class="card mb-3" id="card-fila-config">
   <div class="card-header">
     <i class="fas fa-cogs"></i> Configurações
@@ -95,10 +119,43 @@
           <small class="form-text text-muted">Use 0 para permitir edição sem limite de tempo.</small>
         </div>
 
-        <div class="form-group mt-2">
-          <label for="editar_comentarios_timeout_horas" class="text-muted">Slug:</label>
-          <input class="form-control form-control-sm" type="text" name="slug" value="{{ $fila->slug }}">
+      </div>
+    </div>
+
+    <div class="ml-2 mt-3">
+      <span class="font-weight-bold">Endereço curto (slug)</span>
+      @include('ajuda.filas.config-slug')
+
+      <div class="ml-2 mt-1">
+        <label for="slug" class="text-muted mb-1">
+          link direto para abrir chamado nesta fila (opcional):
+        </label>
+        <div class="input-group input-group-sm col-md-8 px-0">
+          <div class="input-group-prepend">
+            <span class="input-group-text">{{ url('/') }}/</span>
+          </div>
+          <input class="form-control @error('slug') is-invalid @enderror" type="text" id="slug" name="slug"
+            maxlength="90" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="ex.: telefonia" autocomplete="off"
+            title="Apenas letras minúsculas, números e hífen" value="{{ old('slug', $fila->slug) }}">
+          @error('slug')
+            <div class="invalid-feedback">{{ $message }}</div>
+          @enderror
         </div>
+        <small class="form-text text-muted">
+          Apenas letras minúsculas, números e hífen (ex.: <code>suporte-ti</code>). Deixe em branco para desativar.
+        </small>
+
+        @if ($fila->slug)
+          <div class="mt-2 small">
+            <i class="fas fa-link text-success"></i>
+            <span class="text-muted">Link ativo:</span>
+            <a href="{{ url($fila->slug) }}" target="_blank" id="slug-link">{{ url($fila->slug) }}</a>
+            <button type="button" class="btn btn-light btn-sm text-primary py-0 px-1 ml-1" id="slug-copy"
+              data-toggle="tooltip" title="Copiar link">
+              <i class="far fa-copy"></i>
+            </button>
+          </div>
+        @endif
       </div>
     </div>
 

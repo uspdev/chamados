@@ -21,7 +21,9 @@ class ChamadoController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth');
+        // fallbackSlug fica fora do auth para que URLs inexistentes
+        // retornem 404 ao invés de redirecionar para o login
+        $this->middleware('auth')->except('fallbackSlug');
     }
 
     /**
@@ -715,13 +717,26 @@ class ChamadoController extends Controller
         return Redirect::to(URL::previous() . "#card_patrimonios");
     }
 
-        public function fallbackSlug(Request $request)
+    /**
+     * Rota fallback: permite acessar o formulário de novo chamado
+     * de uma fila pelo seu slug (ex.: /minha-fila).
+     *
+     * Redireciona para a rota canônica, que aplica autenticação e autorização.
+     */
+    public function fallbackSlug(Request $request)
     {
-        $fila = Fila::where('slug', $request->path())->first();
-        if ($fila) {
-            return $this->create($fila);
-        } else {
+        $slug = strtolower($request->path());
+
+        // somente um segmento, no mesmo formato aceito na validação do slug
+        if (!preg_match(Fila::SLUG_REGEX, $slug)) {
             abort(404);
         }
+
+        $fila = Fila::where('slug', $slug)->first();
+        if (!$fila) {
+            abort(404);
+        }
+
+        return redirect()->route('chamados.create', $fila);
     }
 }
