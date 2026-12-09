@@ -128,6 +128,28 @@ class Setor extends Model
     }
 
     /**
+     * Setores fictícios, na mesma estrutura de Estrutura::listarSetores(),
+     * usados no lugar do replicado quando REPLICADO_FAKE está ativo
+     */
+    protected static function setoresFicticios($cod_unidade)
+    {
+        return [
+            [
+                'codset' => 1,
+                'nomabvset' => 'UNIDADE-' . $cod_unidade,
+                'nomset' => 'Unidade',
+                'codsetspe' => null,
+            ],
+            [
+                'codset' => 2,
+                'nomabvset' => 'SSM-' . $cod_unidade,
+                'nomset' => 'Setor de Suporte e Manutenção',
+                'codsetspe' => 1,
+            ],
+        ];
+    }
+
+    /**
      * Sincroniza os setores com o replicado e retorna uma mensagem com as estatísticas
      *
      * Adiciona, remove e renomeia os setores.
@@ -144,8 +166,10 @@ class Setor extends Model
             'setores_removidos' => [],
         ];
 
-        $setores_repl = Estrutura::listarSetores();
+        // Com REPLICADO_FAKE ativo não consulta o replicado: usa setores fictícios
+        $fake = config('replicado.fake');
         $cod_unidade = config('replicado.codundclg');
+        $setores_repl = $fake ? self::setoresFicticios($cod_unidade) : Estrutura::listarSetores();
 
         // Primeiro loop: cria ou atualiza setores
         foreach ($setores_repl as $setor_repl) {
@@ -177,7 +201,7 @@ class Setor extends Model
                 $setor->save();
             }
 
-            if (!empty($setor->setor_id)) {
+            if (!$fake && !empty($setor->setor_id)) {
                 $chefes = Estrutura::getChefiaSetor($setor_repl['codset']);
                 foreach ($chefes as $chefe) {
                     $u = User::obterOuCriarPorCodpes($chefe['codpes']);

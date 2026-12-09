@@ -93,6 +93,10 @@ O `.env.example` já vem configurado para o ambiente do `docker-compose.yml`
     docker compose exec chamados composer install
     docker compose exec chamados php artisan key:generate
     docker compose exec chamados php artisan migrate
+    docker compose exec chamados php artisan setores:sync
+
+Com `REPLICADO_FAKE=1` (padrão do `.env.example`), o `setores:sync` não consulta o replicado e cria setores fictícios
+(Unidade e Setor de Suporte e Manutenção), sem importar chefias.
 
 Serviços disponíveis:
 
