@@ -85,3 +85,6 @@ Route::get('admin/get_oauth_file/{filename}', [AdminController::class, 'getOauth
 
 // PATRIMONIOS
 Route::resource('patrimonios', PatrimonioController::class);
+
+
+Route::fallback([ChamadoController::class, 'fallbackSlug']);

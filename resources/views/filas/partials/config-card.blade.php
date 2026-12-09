@@ -94,6 +94,11 @@
             value="{{ $fila->config->editar_comentarios_timeout_horas }}">
           <small class="form-text text-muted">Use 0 para permitir edição sem limite de tempo.</small>
         </div>
+
+        <div class="form-group mt-2">
+          <label for="editar_comentarios_timeout_horas" class="text-muted">Slug:</label>
+          <input class="form-control form-control-sm" type="text" name="slug" value="{{ $fila->slug }}">
+        </div>
       </div>
     </div>
 

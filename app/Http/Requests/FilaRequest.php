@@ -29,6 +29,7 @@ class FilaRequest extends FormRequest
             'descricao' => ['max:255'],
             'template' => [],
             'setor_id' => 'required|numeric',
+            'slug' => 'alpha_dash|max:90|unique:filas,slug',
         ];
         return $rules;
     }

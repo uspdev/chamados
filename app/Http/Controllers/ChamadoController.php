@@ -714,4 +714,14 @@ class ChamadoController extends Controller
 
         return Redirect::to(URL::previous() . "#card_patrimonios");
     }
+
+        public function fallbackSlug(Request $request)
+    {
+        $fila = Fila::where('slug', $request->path())->first();
+        if ($fila) {
+            return $this->create($fila);
+        } else {
+            abort(404);
+        }
+    }
 }
