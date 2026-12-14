@@ -12,6 +12,39 @@
 @section('content')
   @parent
 
+  @php
+    $posicaoCampos = $fila->config->posicao_campos ?? 'padrao';
+    $todosAEsquerda = $posicaoCampos === 'todos_esquerda';
+
+    if ($posicaoCampos === 'personalizado') {
+        $rawCampos = $fila->config->campos_a_esquerda ?? [];
+        $camposAEsquerda = is_array($rawCampos)
+            ? $rawCampos
+            : array_filter(array_map('trim', explode(',', (string) $rawCampos)));
+    } else {
+        $camposAEsquerda = config('chamados.chamadoCamposAEsquerda', []);
+    }
+
+    $deveIrParaEsquerda = function ($input) use ($todosAEsquerda, $camposAEsquerda) {
+        if ($todosAEsquerda) {
+            return true;
+        }
+        if (!is_array($input) || empty($camposAEsquerda)) {
+            return false;
+        }
+        if (in_array(strval($input[0]), $camposAEsquerda)) {
+            return true;
+        }
+        $htmlInput = implode(' ', array_map('strval', $input));
+        foreach ($camposAEsquerda as $campo) {
+            if ($campo !== '' && (str_contains($htmlInput, "extras[{$campo}]") || str_contains($htmlInput, "\"{$campo}\""))) {
+                return true;
+            }
+        }
+        return false;
+    };
+  @endphp
+
   <div class="card bg-light mb-3">
     <div class="card-header">
       <span class="text-muted">Novo chamado para</span> ({{ $fila->setor->sigla }}) {{ $fila->nome }}
@@ -31,16 +64,14 @@
               <input class="form-control" type="text" name="autor" value="{{ \Auth::user()->name }}" disabled>
               <br>
               @foreach ($form as $input)
-                @if (is_array($input))
-                  @if (in_array(strval($input[0]), config('chamados.chamadoCamposAEsquerda')))
-                    @foreach ($input as $element)
-                    {{ html()->decode($element) }}
-                    @endforeach
-                    <br>
-
-                  @endif
+                @if (is_array($input) && $deveIrParaEsquerda($input))
+                  @foreach ($input as $element)
+                    {{ $element }}
+                  @endforeach
+                  <br>
                 @endif
               @endforeach
+
               @if ($fila->config->assunto ?? 1)
                 <label for="assunto" class="control-label"><i class="fas fa-star-of-life fa-sm text-danger"></i> Assunto</label>
                 <input class="form-control" type="text" name="assunto" value="{{ old('assunto') }}" required>
@@ -54,20 +85,20 @@
           </div>
 
           {{-- renderiza o formulario personalizado da fila --}}
-          <div class="col-md-6">
-            <div class="form-group">
-              @foreach ($form as $input)
-                @if (is_array($input))
-                  @if (!in_array(strval($input[0]), config('chamados.chamadoCamposAEsquerda')))
+          @if (!$todosAEsquerda)
+            <div class="col-md-6">
+              <div class="form-group">
+                @foreach ($form as $input)
+                  @if (is_array($input) && !$deveIrParaEsquerda($input))
                     @foreach ($input as $element)
-                    {{ $element }}
+                      {{ $element }}
                     @endforeach
                     <br>
                   @endif
-                @endif
-              @endforeach
+                @endforeach
+              </div>
             </div>
-          </div>
+          @endif
 
         </div>
         <div class="form-group card-header">
