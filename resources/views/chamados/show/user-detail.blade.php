@@ -2,32 +2,12 @@
 <?php
 $user_detail_id = 'user-detail-' . Str::random(5);
 $usar_foto = config('chamados.usar_foto');
-$setor_vinculo = $user->setores()->wherePivot('funcao', '!=', 'Gerente')->first();
-$setor_sigla = $setor_vinculo->sigla ?? 'sem setor';
-$setor_funcao = $setor_vinculo->pivot->funcao ?? '';
+$detalhes_vinculo = $user->obterDetalhesVinculo();
 $codpes = is_numeric($user->codpes) ? (int) $user->codpes : null;
 
-$vinculos = $codpes
-  ? array_values(array_filter(
-      \Uspdev\Replicado\Pessoa::vinculos($codpes),
-      function ($vinculo) {
-        return trim(explode('-', $vinculo)[0]) !== 'Servidor Designado'; # Exclui o vinculo com o tipo 'Servidor Designado'
-      }
-    ))
-  : [];
-$ultimo_vinculo = !empty($vinculos) ? end($vinculos) : null; # Nos testes, trazer o último vínculo funcionou bem
-$tipvinext = $ultimo_vinculo
-  ? trim(explode('-', $ultimo_vinculo)[0])
-  : $setor_funcao; # Se não houver vínculo, usa a funcao do setor
-
-# Busca o curso caso o usuário tenha vínculo de Aluno
-$curso_aluno = null;
-if ($codpes && stripos($tipvinext, 'Aluno') !== false) {
-    $curso = \Uspdev\Replicado\Graduacao::obterCursoAtivo($codpes);
-    if (!empty($curso) && isset($curso['codcur'], $curso['nomcur'])) {
-        $curso_aluno = $curso['codcur'] . ' - ' . $curso['nomcur'];
-    }
-}
+$alunogr = $alunogr ?? $user->obterCursoGraduacaoAtivo();
+$alunopos = $alunopos ?? $user->obterProgramaPosGraduacaoAtivo();
+$posdoc = $posdoc ?? $user->obterPosDocAtivo();
 
 if ($usar_foto && $codpes) {
   $foto_base64 = \Uspdev\Wsfoto::obter($codpes);
@@ -51,12 +31,24 @@ if ($usar_foto && $codpes) {
       <div>
         {{ $user->codpes }} - {{ $user->name }}
       </div>
-      <div>
-        Setor: {{ $setor_sigla }} - {{ $tipvinext }}
-      </div>
-      @if ($curso_aluno)
+      @if (!(($alunogr || $alunopos || $posdoc) && $detalhes_vinculo['setor_sigla'] === 'sem setor'))
         <div>
-          Curso: {{ $curso_aluno }}
+          Setor: {{ $detalhes_vinculo['setor_sigla'] }} - {{ $detalhes_vinculo['tipo_vinculo'] }}
+        </div>
+      @endif
+      @if ($alunogr)
+        <div>
+          <span class="badge badge-info">grad</span> {{ $alunogr }}
+        </div>
+      @endif
+      @if ($alunopos)
+        <div>
+          <span class="badge badge-info">posgrad</span> {{ $alunopos }}
+        </div>
+      @endif
+      @if ($posdoc)
+        <div>
+          <span class="badge badge-info">posdoc</span> {{ $posdoc }}
         </div>
       @endif
       <div>

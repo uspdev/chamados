@@ -12,11 +12,9 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
     use \Uspdev\SenhaunicaSocialite\Traits\HasSenhaunica;
+    use \Spatie\Permission\Traits\HasRoles;
 
     protected $guard_name = 'senhaunica';
-
-    # desativado por enquanto por conta de conflito
-    #use \Spatie\Permission\Traits\HasRoles;
 
     /**
      * The attributes that are mass assignable.
@@ -135,6 +133,92 @@ class User extends Authenticatable
     public static function obterPorCodpes($codpes)
     {
         return User::where('codpes', $codpes)->first();
+    }
+
+    /**
+     * Retorna o código e nome do curso de graduação ativo do usuário no Replicado.
+     *
+     * @return string|null
+     */
+    public function obterCursoGraduacaoAtivo(): ?string
+    {
+        if (!is_numeric($this->codpes)) {
+            return null;
+        }
+
+        $curso = \Uspdev\Replicado\Graduacao::obterCursoAtivo((int) $this->codpes);
+
+        if (empty($curso) || !isset($curso['codcur'], $curso['nomcur'])) {
+            return null;
+        }
+
+        return $curso['codcur'] . ' - ' . $curso['nomcur'];
+    }
+
+    /**
+     * Retorna o nome do programa de pós-graduação ativo do usuário no Replicado.
+     *
+     * @return string|null
+     */
+    public function obterProgramaPosGraduacaoAtivo(): ?string
+    {
+        if (!is_numeric($this->codpes)) {
+            return null;
+        }
+
+        $vinculo = \Uspdev\Replicado\Posgraduacao::obterVinculoAtivo((int) $this->codpes);
+
+        if (empty($vinculo) || empty($vinculo['nomcur'])) {
+            return null;
+        }
+
+        return $vinculo['nomcur'];
+    }
+
+    /**
+     * Retorna o setor (ou descrição do vínculo) de pós-doutorado ativo (ALUNOPD) do usuário no Replicado.
+     *
+     * @return string|null
+     */
+    public function obterPosDocAtivo(): ?string
+    {
+        if (!is_numeric($this->codpes)) {
+            return null;
+        }
+
+        foreach (Pessoa::listarVinculosAtivos((int) $this->codpes, false) as $vinculo) {
+            if (trim($vinculo['tipvin'] ?? '') === 'ALUNOPD') {
+                return trim($vinculo['nomset'] ?? '') ?: trim($vinculo['tipvinext'] ?? 'Pós-Doutorado');
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{setor_sigla: string, tipo_vinculo: string}
+     */
+    public function obterDetalhesVinculo(): array
+    {
+        $setorVinculo = $this->setores()->wherePivot('funcao', '!=', 'Gerente')->first();
+        $codpes = is_numeric($this->codpes) ? (int) $this->codpes : null;
+
+        $vinculos = $codpes
+            ? array_values(array_filter(
+                Pessoa::vinculos($codpes),
+                static function ($vinculo) {
+                    return trim(explode('-', $vinculo)[0]) !== 'Servidor Designado';
+                }
+            ))
+            : [];
+        $ultimoVinculo = !empty($vinculos) ? end($vinculos) : null;
+
+        return [
+            'setor_sigla' => $setorVinculo->sigla ?? 'sem setor',
+            'tipo_vinculo' => $ultimoVinculo
+                ? trim(explode('-', $ultimoVinculo)[0])
+                : ($setorVinculo->pivot->funcao ?? ''),
+        ];
     }
 
     /**

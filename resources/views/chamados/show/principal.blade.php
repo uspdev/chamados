@@ -35,9 +35,28 @@
 
   <span class="text-muted">Criado por:</span>
   @if ($autor)
+    @php
+      $autor_setor = $autor->setores()->wherePivot('funcao', '!=', 'Gerente')->first()->sigla ?? null;
+      $autor_grad = $autor->obterCursoGraduacaoAtivo();
+      $autor_pos = $autor->obterProgramaPosGraduacaoAtivo();
+      $autor_posdoc = $autor->obterPosDocAtivo();
+    @endphp
     {{ $autor->name }}
-    ({{ $autor->setores()->wherePivot('funcao', '!=', 'Gerente')->first()->sigla ?? 'sem setor' }})
-    @include('chamados.show.user-detail', ['user'=>$autor])<br>
+    @if ($autor_setor)
+      ({{ $autor_setor }})
+    @elseif (!$autor_grad && !$autor_pos && !$autor_posdoc)
+      (sem setor)
+    @endif
+    @if ($autor_grad)
+      <span class="badge badge-info">grad</span>
+    @endif
+    @if ($autor_pos)
+      <span class="badge badge-info">posgrad</span>
+    @endif
+    @if ($autor_posdoc)
+      <span class="badge badge-info">posdoc</span>
+    @endif
+    @include('chamados.show.user-detail', ['user' => $autor, 'alunogr' => $autor_grad, 'alunopos' => $autor_pos, 'posdoc' => $autor_posdoc])<br>
   @else
     <span class="text-danger">** Sem autor **</span>
   @endif
