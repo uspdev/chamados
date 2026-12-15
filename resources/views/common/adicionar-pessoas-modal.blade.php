@@ -18,8 +18,8 @@
                     {{ html()->form('POST', $modal['url'])->open() }}
 
                     <div class="form-group row">
-                        {{ html()->label('Nome', 'codpes')->class(['col-form-label', 'col-sm-2']) }}
-                        <div class="col-sm-10">
+                        {{ html()->label('Nome ou Nro USP', 'codpes')->class(['col-form-label', 'col-sm-3']) }}
+                        <div class="col-sm-9">
                             {{ html()->select('codpes', [], null)->class(['form-control']) }}
                         </div>
                     </div>
@@ -49,6 +49,7 @@
                 , dataType: 'json'
                 , delay: 1000
             }
+            , placeholder: 'Digite o nome ou número USP...'
             , dropdownParent: pessoasForm
             , minimumInputLength: 4
             , theme: 'bootstrap4'

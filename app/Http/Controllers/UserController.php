@@ -141,32 +141,49 @@ class UserController extends Controller
     }
 
     /**
-     * Permite fazer buscas ajax por nome, formatado para datatables
+     * Permite fazer buscas ajax por nome ou codpes, formatado para select2
      */
     public function partenome(Request $request)
     {
         $this->authorize('usuario');
         if ($request->term) {
+            $term = trim($request->term);
             $results = [];
-            if (config('chamados.usar_replicado')) {
-                $pessoas = \Uspdev\Replicado\Pessoa::procurarPorNome($request->term);
-                // limitando a resposta em 50 elementos
-                $pessoas = array_slice($pessoas, 0, 50);
 
-                // formatando para select2
-                foreach ($pessoas as $pessoa) {
-                    $results[] = [
-                        'text' => $pessoa['codpes'] . ' ' . $pessoa['nompesttd'],
-                        'id' => 'codpes-' . $pessoa['codpes'],
-                    ];
+            if (config('chamados.usar_replicado')) {
+                if (is_numeric($term)) {
+                    $pessoa = \Uspdev\Replicado\Pessoa::dump((int) $term);
+                    if (!empty($pessoa)) {
+                        $results[] = [
+                            'text' => $pessoa['codpes'] . ' ' . $pessoa['nompesttd'],
+                            'id' => 'codpes-' . $pessoa['codpes'],
+                        ];
+                    }
+                } else {
+                    $pessoas = \Uspdev\Replicado\Pessoa::procurarPorNome($term);
+                    // limitando a resposta em 50 elementos
+                    $pessoas = array_slice($pessoas, 0, 50);
+
+                    // formatando para select2
+                    foreach ($pessoas as $pessoa) {
+                        $results[] = [
+                            'text' => $pessoa['codpes'] . ' ' . $pessoa['nompesttd'],
+                            'id' => 'codpes-' . $pessoa['codpes'],
+                        ];
+                    }
                 }
             }
 
             # mesmo pegando do replicado vamos pegar da base local também
-            $pessoas = User::where('name', 'like', '%' . $request->term . '%')->get()->take(1);
+            if (is_numeric($term)) {
+                $pessoas = User::where('codpes', (int) $term)->get();
+            } else {
+                $pessoas = User::where('name', 'like', '%' . $term . '%')->get()->take(1);
+            }
+
             foreach ($pessoas as $pessoa) {
                 $results[] = [
-                    'text' => $pessoa->id . ' ' . $pessoa->name,
+                    'text' => ($pessoa->codpes ?? $pessoa->id) . ' ' . $pessoa->name,
                     'id' => 'id-' . $pessoa->id,
                 ];
             }

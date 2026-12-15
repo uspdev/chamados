@@ -94,6 +94,10 @@ class Fila extends Model
         'config' => '{
                 "triagem":"0",
                 "patrimonio":"0",
+                "assunto":"1",
+                "descricao":"1",
+                "posicao_campos":"padrao",
+                "campos_a_esquerda":[],
                 "visibilidade":{
                     "alunos":0,
                     "servidores":"1",
@@ -218,6 +222,10 @@ class Fila extends Model
         $out = new \StdClass;
         $out->triagem = $value->triagem ?? config('filas.config.triagem');
         $out->patrimonio = $value->patrimonio ?? config('filas.config.patrimonio');
+        $out->assunto = $value->assunto ?? 1;
+        $out->descricao = $value->descricao ?? 1;
+        $out->posicao_campos = $value->posicao_campos ?? 'padrao';
+        $out->campos_a_esquerda = $value->campos_a_esquerda ?? [];
         $out->editar_comentarios = $value->editar_comentarios ?? config('filas.config.editar_comentarios');
         $out->editar_comentarios_timeout_horas = $value->editar_comentarios_timeout_horas
             ?? config('filas.config.editar_comentarios_timeout_horas');
@@ -250,6 +258,10 @@ class Fila extends Model
         $config = new \StdClass;
         $config->triagem = $value['triagem'];
         $config->patrimonio = $value['patrimonio'];
+        $config->assunto = $value['assunto'] ?? 1;
+        $config->descricao = $value['descricao'] ?? 1;
+        $config->posicao_campos = $value['posicao_campos'] ?? 'padrao';
+        $config->campos_a_esquerda = $value['campos_a_esquerda'] ?? [];
         $config->editar_comentarios = $value['editar_comentarios'] ?? 0;
         $config->editar_comentarios_timeout_horas = $value['editar_comentarios_timeout_horas']
             ?? config('filas.config.editar_comentarios_timeout_horas');

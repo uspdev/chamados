@@ -131,6 +131,9 @@ class FilaController extends Controller
             $fila->settings()->set('instrucoes', $settings['instrucoes']);
 
             $config = $request->config;
+            if (!isset($config['campos_a_esquerda'])) {
+                $config['campos_a_esquerda'] = [];
+            }
             $fila->config = array_merge(json_decode(json_encode($fila->config), true), $config);
         }
 
