@@ -84,6 +84,11 @@ class Setor extends Model
         return $ret;
     }
 
+    /**
+     * Retorna o nome da coluna padrão exibida ao referenciar Setor em listagens genéricas (views common).
+     *
+     * @return string
+     */
     public static function getDefaultColumn()
     {
         return 'sigla';
@@ -129,7 +134,10 @@ class Setor extends Model
 
     /**
      * Setores fictícios, na mesma estrutura de Estrutura::listarSetores(),
-     * usados no lugar do replicado quando REPLICADO_FAKE está ativo
+     * usados no lugar do replicado quando REPLICADO_FAKE está ativo.
+     *
+     * @param int|string|null $cod_unidade Código da unidade usado como sufixo na sigla (nomabvset) dos setores fictícios.
+     * @return array<int, array{codset: int, nomabvset: string, nomset: string, codsetspe: int|null}>
      */
     protected static function setoresFicticios($cod_unidade)
     {
