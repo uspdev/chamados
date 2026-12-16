@@ -94,7 +94,7 @@
       <span class="font-weight-bold">Assunto</span>
 
       <div class="ml-2">
-        <span class="text-muted mr-2">Exibir no formulário:</span>
+        <span class="text-muted mr-2">Exibir no chamado:</span>
 
         <div class="form-check form-check-inline">
           <label class="form-check-label">
@@ -117,7 +117,7 @@
       <span class="font-weight-bold">Descrição</span>
 
       <div class="ml-2">
-        <span class="text-muted mr-2">Exibir no formulário:</span>
+        <span class="text-muted mr-2">Exibir no chamado:</span>
 
         <div class="form-check form-check-inline">
           <label class="form-check-label">

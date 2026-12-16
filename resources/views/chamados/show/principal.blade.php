@@ -68,7 +68,15 @@
     {{ $chamado->fechado_em->format('d/m/Y H:i') }}<br>
   @endif
 
-  <span class="text-muted">Assunto:</span> {{ $chamado->assunto }}<br>
-  <span class="text-muted">Descrição:</span> {!! $chamado->descricao ?? '' !!}<br>
+  @if (!empty($templateEsquerda))
+    @include('chamados.show.dados-formulario', ['templateCampos' => $templateEsquerda])
+  @endif
+
+  @if ($chamado->fila->config->assunto ?? 1)
+    <span class="text-muted">Assunto:</span> {{ $chamado->assunto }}<br>
+  @endif
+  @if ($chamado->fila->config->descricao ?? 1)
+    <span class="text-muted">Descrição:</span> {!! $chamado->descricao ?? '' !!}<br>
+  @endif
   <br>
 </div>

@@ -16,15 +16,21 @@
                     <form method="POST" role="form" action="{{ route('chamados.update', $chamado) }}">
                         @csrf
                         {{ method_field('patch') }}
+                        @if ($chamado->fila->config->assunto ?? 1)
                         <div class="form-group">
                             <label class="control-label" for="assunto">Assunto</label>
                             <input class="form-control" id="assunto" name="assunto" value="{{ $chamado->assunto ?? old('assunto') }}">
                         </div>
+                        @endif
+                        @if ($chamado->fila->config->descricao ?? 1)
                         <div class="form-group">
                             <label class="control-label" for="descricao">Descrição</label>
                             <textarea class="form-control" id="descricao" name="descricao" rows="4">{{ $chamado->descricao ?? old('descricao') }}</textarea>
                         </div>
+                        @endif
+                        @if (($chamado->fila->config->assunto ?? 1) || ($chamado->fila->config->descricao ?? 1))
                         <hr />
+                        @endif
                         @foreach ($form as $input)
                         <div class="form-group">
                             @foreach ($input as $element)

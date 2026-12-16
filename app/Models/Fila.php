@@ -232,6 +232,92 @@ class Fila extends Model
     }
 
     /**
+     * Retorna a configuração normalizada de posicionamento dos campos do formulário da fila.
+     *
+     * @return array{todos_esquerda: bool, campos: array<int, string>}
+     */
+    public function obterConfigPosicaoCampos(): array
+    {
+        $posicaoCampos = $this->config->posicao_campos ?? 'padrao';
+
+        if ($posicaoCampos === 'todos_esquerda') {
+            return [
+                'todos_esquerda' => true,
+                'campos' => [],
+            ];
+        }
+
+        if ($posicaoCampos === 'personalizado') {
+            $rawCampos = $this->config->campos_a_esquerda ?? [];
+            $campos = is_array($rawCampos)
+                ? $rawCampos
+                : explode(',', (string) $rawCampos);
+        } else {
+            $campos = config('chamados.chamadoCamposAEsquerda', []);
+            if (!is_array($campos)) {
+                $campos = explode(',', (string) $campos);
+            }
+        }
+
+        $camposNormalizados = array_values(array_filter(
+            array_map(static fn ($campo) => trim((string) $campo), $campos),
+            static fn ($campo) => $campo !== ''
+        ));
+
+        return [
+            'todos_esquerda' => false,
+            'campos' => $camposNormalizados,
+        ];
+    }
+
+    /**
+     * Divide os campos exibíveis do template entre coluna da esquerda e coluna da direita.
+     *
+     * Campos restritos (ex.: can = 'atendente') são ignorados por serem renderizados no card do atendente.
+     *
+     * @param object|array|null $template
+     * @return array{esquerda: array<string, object>, direita: array<string, object>}
+     */
+    public function dividirCamposTemplate($template): array
+    {
+        $esquerda = [];
+        $direita = [];
+
+        if (empty($template) || (!is_object($template) && !is_array($template))) {
+            return [
+                'esquerda' => $esquerda,
+                'direita' => $direita,
+            ];
+        }
+
+        $pos = $this->obterConfigPosicaoCampos();
+
+        foreach ($template as $field => $val) {
+            if (!empty($val->can) && $val->can !== 'admin') {
+                continue;
+            }
+
+            $fieldKey = (string) $field;
+            $fieldLabel = isset($val->label) ? (string) $val->label : '';
+
+            $vaiParaEsquerda = $pos['todos_esquerda']
+                || in_array($fieldKey, $pos['campos'], true)
+                || ($fieldLabel !== '' && in_array($fieldLabel, $pos['campos'], true));
+
+            if ($vaiParaEsquerda) {
+                $esquerda[$fieldKey] = $val;
+            } else {
+                $direita[$fieldKey] = $val;
+            }
+        }
+
+        return [
+            'esquerda' => $esquerda,
+            'direita' => $direita,
+        ];
+    }
+
+    /**
      * Menu Filas, lista as filas que o usuário pode ver
      *
      * @return coleção de filas

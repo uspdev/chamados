@@ -43,18 +43,30 @@
 
       @include('chamados.partials.instrucoes-da-fila', ['hide' => $chamado->status == 'Fechado'])
 
+      @php
+        $camposTemplate = $chamado->fila->dividirCamposTemplate($template ?? null);
+        $templateEsquerda = $camposTemplate['esquerda'];
+        $templateDireita = $camposTemplate['direita'];
+      @endphp
+
       <div class="row">
-        <div class="col-md-8">
+        <div class="{{ !empty($templateDireita) ? 'col-md-8' : 'col-md-12' }}">
           <span class="ml-2 float-right">
             @includewhen(Gate::check('update', $chamado), 'chamados.show.editar-formulario-btn')
           </span>
           {{-- Informações principais --}}
-          @include('chamados.show.principal')
+          @include('chamados.show.principal', ['templateEsquerda' => $templateEsquerda])
         </div>
-        <div class="col-md-4">
-          {{-- formulario --}}
-          @includewhen(!empty($template), 'chamados.show.dados-formulario')
-        </div>
+        @if (!empty($templateDireita))
+          <div class="col-md-4">
+            {{-- formulario --}}
+            <span class="font-weight-bold">Formulário</span><br>
+            <div class="ml-2">
+              @include('chamados.show.dados-formulario', ['templateCampos' => $templateDireita])
+            </div>
+            <br>
+          </div>
+        @endif
       </div>
 
       {{-- card do atendente --}}
