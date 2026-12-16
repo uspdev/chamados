@@ -156,13 +156,16 @@ class Setor extends Model
      * Adiciona os chefes como gerentes dos setores.
      * Não remove os antigos pois se for substituição vai remover o chefe de fato.
      * Chamado no artisan setores:sync
+     *
+     * @param bool $dryRun Quando true, simula todas as etapas sem persistir alterações em setores, users ou user_setor.
      */
-    public static function sincronizarComReplicado()
+    public static function sincronizarComReplicado(bool $dryRun = false)
     {
         $estatisticas = [
             'setores_criados' => [],
             'setores_atualizados' => [],
             'chefes_adicionados' => [],
+            'chefes_ausentes_no_replicado' => [],
             'setores_removidos' => [],
         ];
 
@@ -171,7 +174,16 @@ class Setor extends Model
         $cod_unidade = config('replicado.codundclg');
         $setores_repl = $fake ? self::setoresFicticios($cod_unidade) : Estrutura::listarSetores();
 
+        if (empty($setores_repl)) {
+            $mensagem = ($dryRun ? '[DRY-RUN] ' : '') . 'Sincronização abortada: nenhum setor retornado pelo Replicado.';
+            if (!$dryRun) {
+                Log::warning($mensagem);
+            }
+            return $mensagem;
+        }
+
         // Primeiro loop: cria ou atualiza setores
+        $setores_por_codset = [];
         foreach ($setores_repl as $setor_repl) {
             $setor = self::firstOrNew(['cod_set_replicado' => $setor_repl['codset']]);
             $is_novo = !$setor->exists;
@@ -183,37 +195,71 @@ class Setor extends Model
             $setor->cod_set_pai_replicado = $setor_repl['codsetspe'];
 
             if ($is_novo) {
-                $setor->save();
+                if (!$dryRun) {
+                    $setor->save();
+                }
                 $estatisticas['setores_criados'][] = $setor->nome;
             } elseif ($setor->isDirty()) {
-                $setor->save();
+                if (!$dryRun) {
+                    $setor->save();
+                }
                 $estatisticas['setores_atualizados'][] = $setor->nome;
             }
+
+            $setores_por_codset[$setor_repl['codset']] = $setor;
         }
 
         // Segundo loop: associa setor pai e chefes
         foreach ($setores_repl as $setor_repl) {
-            $setor = self::where('cod_set_replicado', $setor_repl['codset'])->first();
+            $setor = $setores_por_codset[$setor_repl['codset']]
+                ?? self::where('cod_set_replicado', $setor_repl['codset'])->first();
 
-            $setor_pai = self::where('cod_set_replicado', $setor->cod_set_pai_replicado)->first();
-            if ($setor_pai) {
+            $setor_pai = $setores_por_codset[$setor->cod_set_pai_replicado]
+                ?? self::where('cod_set_replicado', $setor->cod_set_pai_replicado)->first();
+            if ($setor_pai && !$dryRun) {
                 $setor->setor_id = $setor_pai->id;
                 $setor->save();
             }
 
-            if (!$fake && !empty($setor->setor_id)) {
+            $tem_setor_pai = (bool) $setor_pai || !empty($setor->setor_id);
+            if (!$fake && $tem_setor_pai) {
                 $chefes = Estrutura::getChefiaSetor($setor_repl['codset']);
                 foreach ($chefes as $chefe) {
-                    $u = User::obterOuCriarPorCodpes($chefe['codpes']);
+                    if ($dryRun) {
+                        $u = User::obterPorCodpes($chefe['codpes']);
+                        $attached = ($u && $setor->exists)
+                            ? $setor->users()
+                                ->wherePivot('user_id', $u->id)
+                                ->wherePivot('funcao', 'Gerente')
+                                ->exists()
+                            : false;
 
-                    $attached = $setor->users()
-                        ->wherePivot('user_id', $u->id)
-                        ->wherePivot('funcao', 'Gerente')
-                        ->exists();
+                        if (!$attached) {
+                            $nomeChefe = $u->name ?? ($chefe['nompes'] ?? (string) $chefe['codpes']);
+                            $estatisticas['chefes_adicionados'][] = "{$nomeChefe} ({$setor->nome})";
+                        }
+                    } else {
+                        $u = User::obterOuCriarPorCodpes($chefe['codpes']);
 
-                    if (!$attached) {
-                        $setor->users()->attach($u->id, ['funcao' => 'Gerente']);
-                        $estatisticas['chefes_adicionados'][] = "{$u->name} ({$setor->nome})";
+                        $attached = $setor->users()
+                            ->wherePivot('user_id', $u->id)
+                            ->wherePivot('funcao', 'Gerente')
+                            ->exists();
+
+                        if (!$attached) {
+                            $setor->users()->attach($u->id, ['funcao' => 'Gerente']);
+                            $estatisticas['chefes_adicionados'][] = "{$u->name} ({$setor->nome})";
+                        }
+                    }
+                }
+
+                if ($setor->exists) {
+                    $codpesChefes = array_map('intval', array_column($chefes, 'codpes'));
+                    $gerentesAtuais = $setor->users()->wherePivot('funcao', 'Gerente')->get();
+                    foreach ($gerentesAtuais as $gerente) {
+                        if (!in_array((int) $gerente->codpes, $codpesChefes, true)) {
+                            $estatisticas['chefes_ausentes_no_replicado'][] = "{$gerente->name} ({$gerente->codpes}) - {$setor->nome}";
+                        }
                     }
                 }
             }
@@ -226,14 +272,18 @@ class Setor extends Model
         foreach ($setores_remover as $setor) {
             $nome_antigo = $setor->nome;
             if (stripos($setor->nome, '(removido)') === false) {
-                $setor->nome .= ' (removido)';
-                $setor->save();
+                if (!$dryRun) {
+                    $setor->nome .= ' (removido)';
+                    $setor->save();
+                }
                 $estatisticas['setores_removidos'][] = $nome_antigo;
             }
         }
 
         // Monta a mensagem de log
-        $mensagem_log = "Sincronização de setores concluída\n";
+        $mensagem_log = $dryRun
+            ? "[DRY-RUN] Simulação de sincronização de setores (nenhuma alteração foi salva)\n"
+            : "Sincronização de setores concluída\n";
 
         $mensagem_log .= "\nSetores criados (" . count($estatisticas['setores_criados']) . "):";
         foreach ($estatisticas['setores_criados'] as $nome) {
@@ -250,13 +300,20 @@ class Setor extends Model
             $mensagem_log .= "\n - $chefe";
         }
 
+        $mensagem_log .= "\n\nGerentes ausentes na chefia do Replicado (" . count($estatisticas['chefes_ausentes_no_replicado']) . "):";
+        foreach ($estatisticas['chefes_ausentes_no_replicado'] as $chefe) {
+            $mensagem_log .= "\n - $chefe";
+        }
+
         $mensagem_log .= "\n\nSetores marcados como removidos (" . count($estatisticas['setores_removidos']) . "):";
         foreach ($estatisticas['setores_removidos'] as $nome) {
             $mensagem_log .= "\n - $nome";
         }
 
         // Loga e retorna mensagem
-        Log::info($mensagem_log);
+        if (!$dryRun) {
+            Log::info($mensagem_log);
+        }
         return $mensagem_log;
     }
 
