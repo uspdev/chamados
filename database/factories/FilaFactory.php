@@ -27,7 +27,7 @@ class FilaFactory extends Factory
             'nome' => $this->faker->word,
             'descricao' => $this->faker->sentence,
             'estado' => $estados[array_rand($estados)],
-            'setor_id' => Setor::inRandomOrder()->first()->id,
+            'setor_id' => Setor::inRandomOrder()->first()?->id ?? Setor::factory(),
         ];
     }
 }

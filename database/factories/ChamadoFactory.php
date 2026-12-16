@@ -37,7 +37,7 @@ class ChamadoFactory extends Factory
                 'assunto'        =>  $this->faker->sentence,
                 'descricao'      =>  $this->faker->sentence,
                 'status'         =>  $status,
-                'fila_id'        =>  Fila::inRandomOrder()->first()->id,
+                'fila_id'        =>  Fila::inRandomOrder()->first()?->id ?? Fila::factory(),
                 'fechado_em'     =>  $fechado_em
             ];
     }
