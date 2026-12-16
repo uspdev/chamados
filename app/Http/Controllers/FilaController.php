@@ -249,6 +249,7 @@ class FilaController extends Controller
 
         $newjson = $request->template;
         $fila->template = $newjson;
+        $fila->sincronizarCamposAEsquerdaComTemplate();
         $fila->save();
         $request->session()->flash('alert-info', 'Template salvo com sucesso');
         return back();
@@ -305,6 +306,7 @@ class FilaController extends Controller
             $template[$request->campo] = $new;
         }
         $fila->template = json_encode($template);
+        $fila->sincronizarCamposAEsquerdaComTemplate();
         $fila->save();
         $request->session()->flash('alert-info', 'Template salvo com sucesso');
         return back();

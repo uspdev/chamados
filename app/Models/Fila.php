@@ -318,6 +318,34 @@ class Fila extends Model
     }
 
     /**
+     * Remove de config.campos_a_esquerda os nomes de campos que não existem mais no template atual.
+     */
+    public function sincronizarCamposAEsquerdaComTemplate(): void
+    {
+        $decoded = json_decode($this->template, true);
+        if (!is_array($decoded)) {
+            return;
+        }
+
+        $camposValidos = array_map('strval', array_keys($decoded));
+        $config = json_decode(json_encode($this->config), true);
+        $rawCampos = $config['campos_a_esquerda'] ?? [];
+        $atuais = is_array($rawCampos)
+            ? $rawCampos
+            : array_values(array_filter(array_map('trim', explode(',', (string) $rawCampos)), static fn ($c) => $c !== ''));
+
+        $filtrados = array_values(array_filter(
+            $atuais,
+            static fn ($campo) => in_array((string) $campo, $camposValidos, true)
+        ));
+
+        if ($filtrados !== $atuais) {
+            $config['campos_a_esquerda'] = $filtrados;
+            $this->config = $config;
+        }
+    }
+
+    /**
      * Menu Filas, lista as filas que o usuário pode ver
      *
      * @return coleção de filas

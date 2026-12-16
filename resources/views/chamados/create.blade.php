@@ -13,17 +13,9 @@
   @parent
 
   @php
-    $posicaoCampos = $fila->config->posicao_campos ?? 'padrao';
-    $todosAEsquerda = $posicaoCampos === 'todos_esquerda';
-
-    if ($posicaoCampos === 'personalizado') {
-        $rawCampos = $fila->config->campos_a_esquerda ?? [];
-        $camposAEsquerda = is_array($rawCampos)
-            ? $rawCampos
-            : array_filter(array_map('trim', explode(',', (string) $rawCampos)));
-    } else {
-        $camposAEsquerda = config('chamados.chamadoCamposAEsquerda', []);
-    }
+    $posCampos = $fila->obterConfigPosicaoCampos();
+    $todosAEsquerda = $posCampos['todos_esquerda'];
+    $camposAEsquerda = $posCampos['campos'];
 
     $deveIrParaEsquerda = function ($input) use ($todosAEsquerda, $camposAEsquerda) {
         if ($todosAEsquerda) {
@@ -32,12 +24,13 @@
         if (!is_array($input) || empty($camposAEsquerda)) {
             return false;
         }
-        if (in_array(strval($input[0]), $camposAEsquerda)) {
+        $labelText = trim(strip_tags(strval($input[0] ?? '')));
+        if (in_array(strval($input[0] ?? ''), $camposAEsquerda, true) || ($labelText !== '' && in_array($labelText, $camposAEsquerda, true))) {
             return true;
         }
-        $htmlInput = implode(' ', array_map('strval', $input));
+        $inputHtml = strval($input[1] ?? '');
         foreach ($camposAEsquerda as $campo) {
-            if ($campo !== '' && (str_contains($htmlInput, "extras[{$campo}]") || str_contains($htmlInput, "\"{$campo}\""))) {
+            if ($campo !== '' && str_contains($inputHtml, "name=\"extras[{$campo}]\"")) {
                 return true;
             }
         }
