@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 class JSONFormsTest extends TestCase
 {
+    use RefreshDatabase;
+
     private $template = [
         "predio" => [
             "label" => "Prédio",
@@ -47,8 +49,8 @@ class JSONFormsTest extends TestCase
 
     public function testGenerateFormNoTemplate()
     {
-        $fila = Fila::factory()->make();
-        $this->assertEquals(JSONForms::generateForm($fila), []);
+        $fila = Fila::factory()->make(['template' => null]);
+        $this->assertEquals([], JSONForms::generateForm($fila));
     }
 
     public function testGenerateFormTemplate()
@@ -88,7 +90,10 @@ class JSONFormsTest extends TestCase
             'extras' => '{"predio": "Administração"}'
         ]);
         $form = JSONForms::generateForm($fila, $chamado);
-        $this->assertStringContainsString("Administração", $form[0][1]->toHtml());
+        $this->assertStringContainsString(
+            'Administração',
+            html_entity_decode($form[0][1]->toHtml(), ENT_QUOTES | ENT_HTML5, 'UTF-8')
+        );
     }
 
     public function testGenerateFormCannot()
@@ -106,11 +111,8 @@ class JSONFormsTest extends TestCase
         $tmp = $this->template;
         $tmp["predio"]["can"] = "admin";
         $template = json_encode($tmp);
-        $user = User::factory()->make(['is_admin' => 1]);
         $fila = Fila::factory()->make(['template' => $template]);
-        $this->actingAs($user);
-        session(['is_admin' => 1]);
-        $form = JSONForms::generateForm($fila);
+        $form = JSONForms::generateForm($fila, null, 'admin');
         $this->assertStringContainsString("extras[predio]", $form[0][1]->toHtml());
     }
 

@@ -103,8 +103,8 @@ class JSONForms
             switch ($type) {
                 //caso seja um select passa o valor padrao
                 case 'select':
-                    $fieldInput = html()->$type("extras[$key]", json_decode(json_encode($json->value), true))
-                        ->class('form-control')->placeholder('Selecione...');;
+                    $fieldInput = html()->$type("extras[$key]", json_decode(json_encode($json->value), true), $value)
+                        ->class('form-control')->placeholder('Selecione...');
 
                     if (isset($json->validate) && strpos($json->validate, 'required') !== false) {
                         $fieldInput  = $fieldInput ->required();
@@ -134,6 +134,13 @@ class JSONForms
                 case 'text':
                     $fieldInput = html()->text("extras[$key]", $value)->class('form-control');
 
+                    if (isset($json->maxlength)) {
+                        $maxlength = filter_var($json->maxlength, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                        if ($maxlength !== false) {
+                            $fieldInput = $fieldInput->attribute('maxlength', strval($maxlength));
+                        }
+                    }
+
                     if (isset($json->validate) && strpos($json->validate, 'required') !== false) {
                         $fieldInput = $fieldInput->required();
                     }
@@ -161,13 +168,6 @@ class JSONForms
 
                 default:
                     $fieldInput = html()->textarea("extras[$key]", $value)->class('form-control')->rows(3);
-
-                    if ($type == 'text' && isset($json->maxlength)) {
-                        $maxlength = filter_var($json->maxlength, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-                        if ($maxlength !== false) {
-                            $fieldInput = $fieldInput->attribute('maxlength', strval($maxlength));
-                        }
-                    }
 
                     if (isset($json->validate) && strpos($json->validate, 'required') !== false) {
                         $fieldInput  = $fieldInput ->required();
