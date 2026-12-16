@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Fila;
+use App\Models\Setor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -10,6 +11,15 @@ use Tests\TestCase;
 
 class FilaAuthTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['chamados.usar_replicado' => false]);
+    }
+
     # auxiliares
     private function deslogado($method, $url)
     {
@@ -20,28 +30,17 @@ class FilaAuthTest extends TestCase
 
     private function noadmin403($method, $url, $data = [])
     {
-        $user = User::factory()->make();
-        $this->actingAs($user);
-        if ($method == 'post') {
-            $response = $this->$method($url, $data);
-        }
-        else {
-            $response = $this->$method($url);
-        }
+        $user = User::factory()->create();
+        $client = $this->actingAs($user);
+        $response = $method === 'get' ? $client->get($url) : $client->$method($url, $data);
         $response->assertStatus(403);
     }
 
     private function adminSuccess($method, $url, $data = [], $code = 200)
     {
-        $user = User::factory()->make(['is_admin' => 1]);
-        $this->actingAs($user);
-        session(['is_admin' => 1]);
-        if ($method == 'post') {
-            $response = $this->$method($url, $data);
-        }
-        else {
-            $response = $this->$method($url);
-        }
+        $user = User::factory()->create(['is_admin' => 1]);
+        $client = $this->withSession(['perfil' => 'admin'])->actingAs($user);
+        $response = $method === 'get' ? $client->get($url) : $client->$method($url, $data);
         $response->assertStatus($code);
         # o restante das checagens é feita em cada teste
         return $response;
@@ -76,8 +75,9 @@ class FilaAuthTest extends TestCase
 
     public function testStoreNoAdmin()
     {
+        $setor = Setor::factory()->create();
         $data = [
-            'setor_id' => 1,
+            'setor_id' => $setor->id,
             'nome' => 'teste',
             'descricao' => 'teste'
         ];
@@ -86,8 +86,9 @@ class FilaAuthTest extends TestCase
 
     public function testStoreAdmin()
     {
+        $setor = Setor::factory()->create();
         $data = [
-            'setor_id' => 1,
+            'setor_id' => $setor->id,
             'nome' => 'teste',
             'descricao' => 'teste'
         ];
@@ -106,17 +107,20 @@ class FilaAuthTest extends TestCase
     #
     public function testShowDeslogado()
     {
-        $this->deslogado('get', '/filas/1');
+        $fila = Fila::factory()->create();
+        $this->deslogado('get', "/filas/{$fila->id}");
     }
 
     public function testShowNoAdmin()
     {
-        $this->noadmin403('get', '/filas/1');
+        $fila = Fila::factory()->create();
+        $this->noadmin403('get', "/filas/{$fila->id}");
     }
 
     public function testShowAdmin()
     {
-        $response = $this->adminSuccess('get', '/filas/1');
+        $fila = Fila::factory()->create();
+        $response = $this->adminSuccess('get', "/filas/{$fila->id}");
         $this->assertStringContainsString('Setor:', $response->content());
     }
 
@@ -125,22 +129,25 @@ class FilaAuthTest extends TestCase
     #
     public function testUpdateDeslogado()
     {
-        $this->deslogado('put', '/filas/1');
+        $fila = Fila::factory()->create();
+        $this->deslogado('put', "/filas/{$fila->id}");
     }
 
     public function testUpdateNoAdmin()
     {
-        $this->noadmin403('put', '/filas/1');
+        $fila = Fila::factory()->create();
+        $this->noadmin403('put', "/filas/{$fila->id}");
     }
 
     public function testUpdateAdmin()
     {
+        $fila = Fila::factory()->create();
         $data = [
             '_method' => 'PUT',
             'nome' => 'teste2'
         ];
-        $response = $this->adminSuccess('post', '/filas/1', $data, 302);
-        $fila = Fila::where('id', 1)->first();
+        $response = $this->adminSuccess('post', "/filas/{$fila->id}", $data, 302);
+        $fila->refresh();
         $this->assertEquals($fila->nome, 'teste2');
     }
 
@@ -157,28 +164,32 @@ class FilaAuthTest extends TestCase
     #
     public function testStorePessoaDeslogado()
     {
-        $this->deslogado('post', '/filas/1/pessoas');
+        $fila = Fila::factory()->create();
+        $this->deslogado('post', "/filas/{$fila->id}/pessoas");
     }
 
     # user_fila não tem funcao padrão
     public function testStorePessoaNoAdmin()
     {
+        $fila = Fila::factory()->create();
         $data = [
             'codpes' => '3141592',
             'funcao' => 'Gerente'
         ];
-        $this->noadmin403('post', '/filas/1/pessoas', $data);
+        $this->noadmin403('post', "/filas/{$fila->id}/pessoas", $data);
     }
 
     public function testStorePessoaAdmin()
     {
-        $codpes = User::first()->codpes;
+        $fila = Fila::factory()->create();
+        $target = User::factory()->create();
+        $codpes = $target->codpes;
         $data = [
             'codpes' => $codpes,
             'funcao' => 'Gerente'
         ];
-        $response = $this->adminSuccess('post', '/filas/1/pessoas', $data, 302);
-        $fila = Fila::where('id', 1)->first();
+        $response = $this->adminSuccess('post', "/filas/{$fila->id}/pessoas", $data, 302);
+        $fila->refresh();
         $user = $fila->users->where('codpes', $codpes)->first();
         $this->assertEquals($user->pivot->funcao, 'Gerente');
     }
@@ -188,29 +199,30 @@ class FilaAuthTest extends TestCase
     #
     public function testDestroyPessoaDeslogado()
     {
-        $this->deslogado('delete', '/filas/1/pessoas/1');
+        $fila = Fila::factory()->create();
+        $target = User::factory()->create();
+        $this->deslogado('delete', "/filas/{$fila->id}/pessoas/{$target->id}");
     }
 
-    /* aqui não estou usando que o Fila::first() é a fila com id 1 */
     public function testDestroyPessoaNoAdmin()
     {
-        $id = Fila::first()->id;
-        $user = Fila::first()->users[0]->id;
-        $this->noadmin403('delete', "/filas/$id/pessoas/$user");
+        $fila = Fila::factory()->create();
+        $target = User::factory()->create();
+        $fila->users()->attach($target->id, ['funcao' => 'Gerente']);
+        $this->noadmin403('delete', "/filas/{$fila->id}/pessoas/{$target->id}");
     }
 
-    /* aqui não estou usando que o Fila::first() é a fila com id 1 */
     public function testDestroyPessoaAdmin()
     {
-        $fila = Fila::first();
-        $user = User::first();
-        $fila->users()->attach($user->id, ['funcao' => 'Gerente']);
+        $fila = Fila::factory()->create();
+        $target = User::factory()->create();
+        $fila->users()->attach($target->id, ['funcao' => 'Gerente']);
         $data = [
             '_method' => 'delete'
         ];
-        $response = $this->adminSuccess('post', "/filas/$fila->id/pessoas/$user->id", $data, 302);
+        $response = $this->adminSuccess('post', "/filas/{$fila->id}/pessoas/{$target->id}", $data, 302);
         $fila->refresh();
-        $this->assertEquals($fila->users->where('id', $user->id)->first(), null);
+        $this->assertEquals($fila->users->where('id', $target->id)->first(), null);
     }
 
     #
@@ -218,18 +230,21 @@ class FilaAuthTest extends TestCase
     #
     public function testCreateTemplateDeslogado()
     {
-        $this->deslogado('get', '/filas/1/template');
+        $fila = Fila::factory()->create();
+        $this->deslogado('get', "/filas/{$fila->id}/template");
     }
 
     public function testCreateTemplateNoAdmin()
     {
-        $this->noadmin403('get', '/filas/1/template');
+        $fila = Fila::factory()->create();
+        $this->noadmin403('get', "/filas/{$fila->id}/template");
     }
 
     public function testCreateTemplateAdmin()
     {
-        $response = $this->adminSuccess('get', '/filas/1/template');
-        $this->assertStringContainsString('Criar template para a fila:', $response->content());
+        $fila = Fila::factory()->create();
+        $response = $this->adminSuccess('get', "/filas/{$fila->id}/template");
+        $this->assertStringContainsString('id="template-form"', $response->content());
     }
 
     #
@@ -237,16 +252,19 @@ class FilaAuthTest extends TestCase
     #
     public function testStoreTemplateDeslogado()
     {
-        $this->deslogado('post', '/filas/1/template');
+        $fila = Fila::factory()->create();
+        $this->deslogado('post', "/filas/{$fila->id}/template");
     }
 
     public function testStoreTemplateNoAdmin()
     {
-        $this->noadmin403('post', '/filas/1/template');
+        $fila = Fila::factory()->create();
+        $this->noadmin403('post', "/filas/{$fila->id}/template");
     }
 
     public function testStoreTemplateAdmin()
     {
+        $fila = Fila::factory()->create();
         $new = [
             'label' => 'teste',
             'type' => 'text'
@@ -255,8 +273,8 @@ class FilaAuthTest extends TestCase
             'campo' => 'teste',
             'new' => $new
         ];
-        $response = $this->adminSuccess('post', '/filas/1/template', $data, 302);
-        $fila = Fila::first();
+        $response = $this->adminSuccess('post', "/filas/{$fila->id}/template", $data, 302);
+        $fila->refresh();
         $this->assertStringContainsString('"label":"teste"', $fila->template);
     }
 
@@ -266,21 +284,24 @@ class FilaAuthTest extends TestCase
 
     public function testStoreTemplateJsonDeslogado()
     {
-        $this->deslogado('post', '/filas/1/template_json');
+        $fila = Fila::factory()->create();
+        $this->deslogado('post', "/filas/{$fila->id}/template_json");
     }
 
     public function testStoreTemplateJsonNoAdmin()
     {
-        $this->noadmin403('post', '/filas/1/template_json');
+        $fila = Fila::factory()->create();
+        $this->noadmin403('post', "/filas/{$fila->id}/template_json");
     }
 
     public function testStoreTemplateJsonAdmin()
     {
+        $fila = Fila::factory()->create();
         $data = [
             'template' => '{"teste2":{"label":"teste2","type":"text"}}'
         ];
-        $response = $this->adminSuccess('post', '/filas/1/template_json', $data, 302);
-        $fila = Fila::first();
+        $response = $this->adminSuccess('post', "/filas/{$fila->id}/template_json", $data, 302);
+        $fila->refresh();
         $this->assertStringContainsString('"label":"teste2"', $fila->template);
     }
 }

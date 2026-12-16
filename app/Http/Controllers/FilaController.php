@@ -48,7 +48,7 @@ class FilaController extends Controller
     public function store(FilaRequest $request)
     {
         # Para criar uma nova fila precisamos do setor para autorizar
-        $setor = Setor::find($request->setor_id);
+        $setor = Setor::findOrFail($request->setor_id);
         $this->authorize('filas.create', $setor);
 
         $fila = Fila::create($request->all());

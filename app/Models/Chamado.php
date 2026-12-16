@@ -8,6 +8,7 @@ use App\Observers\ChamadoObserver;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class Chamado extends Model
@@ -104,7 +105,11 @@ class Chamado extends Model
      */
     public static function contarChamadosPorAno($fila = null)
     {
-        $contagem = Chamado::selectRaw('year(created_at) ano, count(*) count')
+        $yearExpr = DB::connection()->getDriverName() === 'sqlite'
+            ? "cast(strftime('%Y', created_at) as integer)"
+            : 'year(created_at)';
+
+        $contagem = Chamado::selectRaw("$yearExpr as ano, count(*) as count")
             ->where('fila_id', $fila->id)
             ->whereYear('created_at', '>=', date('Y') - 5) // ultimos 5 anos
             ->groupBy('ano')->get();
@@ -126,7 +131,11 @@ class Chamado extends Model
      */
     public static function contarChamadosPorMes($ano, $fila = null)
     {
-        $contagem = Chamado::selectRaw('month(created_at) mes, count(*) count')
+        $monthExpr = DB::connection()->getDriverName() === 'sqlite'
+            ? "cast(strftime('%m', created_at) as integer)"
+            : 'month(created_at)';
+
+        $contagem = Chamado::selectRaw("$monthExpr as mes, count(*) as count")
             ->where('fila_id', $fila->id)
             ->whereYear('created_at', $ano)
             ->groupBy('mes')->get();
