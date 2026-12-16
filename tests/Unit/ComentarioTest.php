@@ -76,7 +76,7 @@ class ComentarioTest extends TestCase
         $user = new User();
         $user->id = 1;
         $comentario = $this->comentario([], [
-            'created_at' => Carbon::now()->subHours(config('chamados.editar_comentarios_timeout_horas') + 1),
+            'created_at' => Carbon::now()->subHours(config('filas.config.editar_comentarios_timeout_horas') + 1),
         ]);
 
         $this->assertFalse($comentario->podeSerEditadoPor($user));
@@ -84,14 +84,14 @@ class ComentarioTest extends TestCase
 
     public function testTimeoutDaFilaSobrescreveTimeoutGlobal()
     {
-        config(['chamados.editar_comentarios_timeout_horas' => 12]);
+        config(['filas.config.editar_comentarios_timeout_horas' => 12]);
 
         $user = new User();
         $user->id = 1;
         $comentario = $this->comentario([
             'editar_comentarios_timeout_horas' => 24,
         ], [
-            'created_at' => Carbon::now()->subHours(config('chamados.editar_comentarios_timeout_horas') + 1),
+            'created_at' => Carbon::now()->subHours(config('filas.config.editar_comentarios_timeout_horas') + 1),
         ]);
 
         $this->assertTrue($comentario->podeSerEditadoPor($user));

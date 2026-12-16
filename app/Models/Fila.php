@@ -55,73 +55,24 @@ class Fila extends Model
 
     // protected $persistSettings = true; //boolean
 
-    # valores default na criação de nova fila
-    # passando um template com select até que seja feito uma melhoria na tela do formulário. Assim é só mudar o texto do json.
-    protected $attributes = [
-        'estado' => 'Em elaboração',
-        'template' => '{
-                            "complexidade": {
-                                "label": "Complexidade",
-                                "type": "select",
-                                "value": {
-                                    "baixa": "Baixa",
-                                    "media": "Média",
-                                    "alta": "Alta"
-                                }
-                            },
-                            "prioridade": {
-                                "label": "Prioridade",
-                                "type": "select",
-                                "value": {
-                                    "baixa": "Baixa",
-                                    "media": "Média",
-                                    "alta": "Alta"
-                                }
-                            },
-                            "tipo": {
-                                "label": "Tipo de problema",
-                                "type": "select",
-                                "value": {
-                                    "telefonia": "Problemas com telefone",
-                                    "impressora": "Problemas com impressora",
-                                    "software": "Instalação de software",
-                                    "virus": "Computador com vírus",
-                                    "site": "Não consigo atualizar o site do meu setor",
-                                    "outro": "Não sei classificar meu problema"
-                                }
-                            }
-                        }',
-        'config' => '{
-                "triagem":"0",
-                "patrimonio":"0",
-                "assunto":"1",
-                "descricao":"1",
-                "posicao_campos":"padrao",
-                "campos_a_esquerda":[],
-                "visibilidade":{
-                    "alunos":0,
-                    "servidores":"1",
-                    "todos":0,
-                    "setor_gerentes":0,
-                    "fila_gerentes":0,
-                    "setores":"todos"
-                },
-                "status":[
-                    {
-                        "label":"Aguardando Solicitante",
-                        "color":"danger"
-                    },
-                    {
-                        "label":"Aguardando Peças",
-                        "color":"info"
-                    },
-                    {
-                        "label":"Em Espera",
-                        "color":"primary"
-                    }
-                ]
-            }',
-    ];
+    /**
+     * Inicializa os valores padrão de uma nova fila a partir de config/filas.php.
+     *
+     * @param array $attributes
+     */
+    public function __construct(array $attributes = [])
+    {
+        $template = config('filas.template', []);
+        $config = config('filas.config', []);
+
+        $this->attributes = array_merge([
+            'estado' => config('filas.estado', 'Em elaboração'),
+            'template' => is_string($template) ? $template : json_encode($template, JSON_UNESCAPED_UNICODE),
+            'config' => is_string($config) ? $config : json_encode($config, JSON_UNESCAPED_UNICODE),
+        ], $this->attributes);
+
+        parent::__construct($attributes);
+    }
 
     protected $fillable = [
         'nome',
@@ -222,15 +173,15 @@ class Fila extends Model
         $out = new \StdClass;
         $out->triagem = $value->triagem ?? config('filas.config.triagem');
         $out->patrimonio = $value->patrimonio ?? config('filas.config.patrimonio');
-        $out->assunto = $value->assunto ?? 1;
-        $out->descricao = $value->descricao ?? 1;
-        $out->posicao_campos = $value->posicao_campos ?? 'padrao';
-        $out->campos_a_esquerda = $value->campos_a_esquerda ?? [];
+        $out->assunto = $value->assunto ?? config('filas.config.assunto', 1);
+        $out->descricao = $value->descricao ?? config('filas.config.descricao', 1);
+        $out->posicao_campos = $value->posicao_campos ?? config('filas.config.posicao_campos', 'padrao');
+        $out->campos_a_esquerda = $value->campos_a_esquerda ?? config('filas.config.campos_a_esquerda', []);
         $out->editar_comentarios = $value->editar_comentarios ?? config('filas.config.editar_comentarios');
         $out->editar_comentarios_timeout_horas = $value->editar_comentarios_timeout_horas
             ?? config('filas.config.editar_comentarios_timeout_horas');
         $out->visibilidade = $v;
-        $out->status = $value->status ?? config('filas.config.status');
+        $out->status = $value->status ?? json_decode(json_encode(config('filas.config.status', [])));
         return $out;
     }
 
