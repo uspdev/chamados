@@ -11,7 +11,10 @@ Sistema que gerencia o fluxo de chamados técnicos ou solicitações de atendime
     -   com ou sem triagem
     -   controle de visibilidade por categoria de pessoas
     -   formulário de chamado personalizado (para usuários e atendentes)
+    -   configuração de visibilidade de `Assunto` e `Descrição` e posicionamento dos campos do formulário
+    -   link amigável por slug (`/<slug>`) além de `/chamados/create/<id>`
     -   estados adicionais do chamado
+    -   edição de comentários pelo autor com timeout configurável
 -   Chamado
     -   anexar arquivos
     -   vincular chamados
@@ -20,19 +23,20 @@ Sistema que gerencia o fluxo de chamados técnicos ou solicitações de atendime
     -   Painel do atendente
         -   campo para anotações exclusivo
         -   campos de formulário exclusivo (por fila)
--    Usuário
-     -   Autenticação por senha única
-     -   Configuração do recebimento de notificações
+-   Usuário
+    -   Autenticação por senha única e suporte a usuários locais
+    -   Configuração do recebimento de notificações
 -   Envio de emails
--   Gerencimento de setores
+-   Gerenciamento de setores
 
 ## Funcionamento
 
-O gerenciamento das filas é feito pelo próprio usuário: os chefes de cada setor possuem o privilégio de criar filas em seus setores e setores abaixo de sua hierarquia. Cada fial criada fica disponível em `/chamados/create/<id>` para que possa ser referenciada diretamente em portais ou outros sistemas.
+O gerenciamento das filas é feito pelo próprio usuário: os chefes de cada setor possuem o privilégio de criar filas em seus setores e setores abaixo de sua hierarquia. Cada fila criada fica disponível em `/chamados/create/<id>` (e opcionalmente por slug amigável em `/<slug>`) para que possa ser referenciada diretamente em portais ou outros sistemas.
 
-Os setores e sua hierarquia são importados do replicado sendo a Unidade o pai inicial. Sempre que houver alteração na estrutura de setores, é necessário sincronizar com o comando abaixo que também sincronizará as informações de chefias:
+Os setores e sua hierarquia são importados do replicado sendo a Unidade o pai inicial. Sempre que houver alteração na estrutura de setores, é necessário sincronizar com o comando abaixo que também sincronizará as informações de chefias (use `--dry-run` para simular sem alterar o banco de dados):
 
     php artisan setores:sync
+    php artisan setores:sync --dry-run
 
 ## Prints
 
@@ -50,13 +54,14 @@ Veja o [histórico de atualizações](docs/changelog.md).
 
 ## Atualização
 
-### O sistema recebeu seu release 2.0 ao ser atualizado para laravel 12
+### O sistema utiliza Laravel 13 (série 3.x)
 
 Caso você já tenha instalado o sistema e aplique uma nova atualização, sempre deve rodar:
 
     git pull
     composer install --no-dev
     php artisan migrate
+    php artisan optimize:clear
 
 Caso tenha alguma atualização, não deixe de conferir o readme.md quanto a outras providências que podem ser necessárias.
 
@@ -67,18 +72,13 @@ Também deve observar no [changelog](docs/changelog.md) se tem alguma outra cois
 
 Esse sistema foi projetado para rodar em servidores linux (Ubuntu e Debian).
 
--   PHP 8.1
+-   PHP 8.3+
 -   Apache ou Nginx
 -   Banco de dados local (MariaDB mas pode ser qualquer um suportado pelo Laravel)
 -   Git
 -   Composer
 -   Credenciais para senha única
 -   Acesso ao replicado (visão Pessoa - VUps, Estrutura - VUes e Financeiro - VUfi)
-
-
-Rodar a importação/atualização de setores e chefes de setores
-
-    php artisan setores:sync
 
 Imagens docker: https://github.com/uspdev/chamados/pkgs/container/chamados
 
@@ -105,7 +105,15 @@ Serviços disponíveis:
 -   Mailpit (caixa de entrada dos emails enviados pelo sistema): http://127.0.0.1:8025
 
 
-## Testes (Laravel Dusk)
+## Testes
+
+### Testes unitários (PHPUnit)
+
+A suíte unitária utiliza SQLite (`./test.db`) com `APP_URL=http://localhost` configurado em `phpunit.xml`:
+
+    ./vendor/bin/phpunit
+
+### Testes de navegador (Laravel Dusk)
 
 Os testes de navegador rodam no container do Selenium, que acessa a aplicação
 pela rede interna do docker. Por isso, durante os testes, `APP_URL` precisa ser
